@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FlightTrack — Secure Passenger Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #060d18;
+    --bg2: #0b1829;
+    --bg3: #0f2035;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(96,180,255,0.2);
+    --blue: #60b4ff;
+    --blue-dark: #1a3a5c;
+    --blue-mid: #378add;
+    --text: #e8f4ff;
+    --text2: #8aabbf;
+    --text3: #4a7090;
+    --green: #4cdf8a;
+    --green-bg: rgba(76,223,138,0.08);
+    --amber: #f0a855;
+    --amber-bg: rgba(240,168,85,0.08);
+    --red: #ff6b6b;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Syne', sans-serif;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* ── STARS BACKGROUND ── */
+  .stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(1px 1px at 10% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 80%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 65%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 50%, rgba(255,255,255,0.35) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 35%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 15% 90%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 55%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(2px 2px at 40% 15%, rgba(96,180,255,0.3) 0%, transparent 100%),
+      radial-gradient(2px 2px at 85% 75%, rgba(96,180,255,0.2) 0%, transparent 100%);
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; position: relative; z-index: 1; }
+  .screen.active { display: flex; }
+
+  /* ── LOGIN SCREEN ── */
+  #loginScreen {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .login-wrap {
+    width: 100%;
+    max-width: 440px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 2.5rem;
+  }
+
+  .brand-icon {
+    width: 42px; height: 42px;
+    background: var(--blue-dark);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .brand-icon svg { width: 22px; height: 22px; fill: var(--blue); }
+
+  .brand-text .name { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: 0.5px; }
+  .brand-text .sub { font-size: 10px; color: var(--text3); letter-spacing: 2px; text-transform: uppercase; margin-top: 1px; }
+
+  .net-banner {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-family: var(--mono);
+    padding: 8px 14px;
+    border-radius: var(--radius);
+    border: 1px solid;
+    margin-bottom: 1.5rem;
+  }
+
+  .net-banner.online { background: rgba(76,223,138,0.06); border-color: rgba(76,223,138,0.2); color: var(--green); }
+  .net-banner.offline { background: var(--amber-bg); border-color: rgba(240,168,85,0.25); color: var(--amber); }
+  .net-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .net-banner.online .net-dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .net-banner.offline .net-dot { background: var(--amber); }
+
+  .login-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+  }
+
+  .login-card h2 { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .login-card p { font-size: 13px; color: var(--text2); margin-bottom: 1.75rem; }
+
+  .field-label {
+    font-size: 10px; font-family: var(--mono);
+    color: var(--text3); letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+
+  .ticket-input {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 20px; font-weight: 700;
+    letter-spacing: 4px; text-transform: uppercase;
+    padding: 14px 16px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--blue);
+    margin-bottom: 1rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .ticket-input::placeholder { color: var(--text3); font-size: 14px; letter-spacing: 2px; }
+  .ticket-input:focus { border-color: var(--blue-mid); box-shadow: 0 0 0 3px rgba(55,138,221,0.12); }
+
+  .error-msg { font-size: 12px; color: var(--red); margin-top: -8px; margin-bottom: 1rem; display: none; font-family: var(--mono); }
+
+  .track-btn {
+    width: 100%;
+    padding: 13px;
+    background: var(--blue-dark);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    color: var(--blue);
+    font-family: var(--sans);
+    font-size: 14px; font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .track-btn:hover { background: #1e4570; }
+  .track-btn:active { transform: scale(0.99); }
+
+  .locked-notice {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; color: var(--text3);
+    margin-top: 1.25rem;
+    font-family: var(--mono);
+  }
+
+  .locked-notice svg { width: 12px; height: 12px; opacity: 0.5; flex-shrink: 0; }
+
+  .demo-tickets {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .demo-label { font-size: 10px; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px; font-family: var(--mono); }
+
+  .demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  .demo-chip {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .demo-chip:hover { border-color: var(--border2); background: var(--bg2); }
+  .demo-chip .dc-code { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--blue); letter-spacing: 1px; }
+  .demo-chip .dc-route { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* ── LOADING SCREEN ── */
+  #loadingScreen {
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 16px;
+  }
+
+  .spinner {
+    width: 36px; height: 36px;
+    border: 2px solid var(--border);
+    border-top-color: var(--blue);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #loadingText { font-size: 13px; color: var(--text2); font-family: var(--mono); }
+
+  /* ── DASHBOARD SCREEN ── */
+  #dashboardScreen {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  /* TOP NAV */
+  .top-nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(6,13,24,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+  }
+
+  .nav-brand { display: flex; align-items: center; gap: 10px; }
+  .nav-brand .name { font-size: 16px; font-weight: 700; color: var(--text); }
+
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+
+  .ticket-badge {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    background: rgba(55,138,221,0.1);
+    color: var(--blue); border: 1px solid rgba(55,138,221,0.25);
+    border-radius: 999px; padding: 3px 12px; letter-spacing: 1px;
+  }
+
+  .nav-net { display: flex; align-items: center; gap: 6px; font-size: 11px; font-family: var(--mono); }
+  .nav-net.online { color: var(--green); }
+  .nav-net.offline { color: var(--amber); }
+  .nav-net .dot { width: 6px; height: 6px; border-radius: 50%; }
+  .nav-net.online .dot { background: var(--green); box-shadow: 0 0 5px var(--green); }
+  .nav-net.offline .dot { background: var(--amber); }
+
+  .logout-btn {
+    font-size: 12px; color: var(--text3);
+    background: none; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 5px 12px;
+    cursor: pointer; font-family: var(--sans);
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .logout-btn:hover { color: var(--text2); border-color: rgba(255,255,255,0.15); }
+
+  /* MAIN CONTENT */
+  .dash-content {
+    max-width: 680px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 3rem;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  /* OFFLINE ALERT */
+  .offline-alert {
+    display: none;
+    align-items: center; gap: 10px;
+    background: var(--amber-bg);
+    border: 1px solid rgba(240,168,85,0.25);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-size: 12px; color: var(--amber);
+    font-family: var(--mono);
+    margin-bottom: 1.25rem;
+  }
+
+  .offline-alert svg { width: 14px; height: 14px; fill: var(--amber); flex-shrink: 0; }
+
+  /* REFRESH ROW */
+  .refresh-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+
+  .last-updated { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+  .refresh-btn {
+    font-size: 11px; color: var(--blue-mid);
+    background: none; border: 1px solid rgba(55,138,221,0.25);
+    border-radius: 6px; padding: 4px 12px; cursor: pointer;
+    font-family: var(--mono); transition: background 0.2s;
+  }
+
+  .refresh-btn:hover { background: rgba(55,138,221,0.08); }
+  .refresh-btn:disabled { opacity: 0.35; cursor: default; }
+
+  /* FLIGHT STRIP */
+  .flight-strip {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .flight-strip::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(to right, transparent, var(--blue-mid), transparent);
+    opacity: 0.5;
+  }
+
+  .strip-top {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1.25rem;
+  }
+
+  .flight-number {
+    font-family: var(--mono); font-size: 24px; font-weight: 700;
+    color: var(--blue); letter-spacing: 3px;
+  }
+
+  .status-pill {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+    padding: 4px 12px; border-radius: 999px;
+    font-family: var(--mono);
+  }
+
+  .status-pill.on-time { background: var(--green-bg); color: var(--green); border: 1px solid rgba(76,223,138,0.25); }
+  .status-pill.delayed { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(240,168,85,0.25); }
+  .status-pill.landed  { background: rgba(55,138,221,0.08); color: var(--blue-mid); border: 1px solid rgba(55,138,221,0.2); }
+
+  .route-row { display: flex; align-items: center; gap: 12px; }
+
+  .city-block { flex: 1; }
+  .city-block.right { text-align: right; }
+
+  .city-code {
+    font-family: var(--mono); font-size: 28px; font-weight: 700;
+    color: var(--text); letter-spacing: 1px;
+  }
+
+  .city-name { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .city-time { font-size: 14px; color: var(--text2); margin-top: 6px; font-family: var(--mono); font-weight: 500; }
+
+  .route-center { flex: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+  .route-line-wrap { width: 100%; position: relative; height: 2px; background: rgba(55,138,221,0.15); }
+  .route-line-fill { position: absolute; top: 0; left: 0; height: 100%; background: var(--blue-mid); transition: width 0.5s; }
+  .route-plane { position: absolute; top: -8px; transition: left 0.5s; }
+  .route-plane svg { width: 18px; height: 18px; fill: var(--blue); }
+
+  .route-dur { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+  /* METRICS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  .metric-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+  }
+
+  .m-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; font-family: var(--mono); }
+  .m-val   { font-size: 18px; font-weight: 700; color: var(--text); font-family: var(--mono); }
+  .m-sub   { font-size: 10px; color: var(--text3); margin-top: 3px; font-family: var(--mono); }
+
+  /* CURRENT STATUS */
+  .current-status-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-label {
+    font-size: 10px; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    font-family: var(--mono); margin-bottom: 1rem;
+  }
+
+  .cs-main { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 1rem; }
+
+  .cs-icon {
+    width: 44px; height: 44px; flex-shrink: 0;
+    background: var(--blue-dark);
+    border: 1px solid var(--border2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .cs-icon svg { width: 20px; height: 20px; fill: var(--blue); }
+
+  .cs-headline { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .cs-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+  .cs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .cs-detail {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+
+  .cs-d-label { font-size: 10px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+  .cs-d-val   { font-size: 13px; font-weight: 500; color: var(--text); font-family: var(--mono); }
+
+  /* PROGRESS */
+  .progress-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .prog-bar-bg {
+    height: 6px; background: var(--bg3);
+    border-radius: 999px; overflow: hidden; margin-bottom: 8px;
+  }
+
+  .prog-bar-fill {
+    height: 100%; border-radius: 999px;
+    background: var(--blue-mid);
+    transition: width 0.5s ease;
+  }
+
+  .prog-pct { font-size: 12px; color: var(--blue); font-family: var(--mono); margin-bottom: 1.25rem; }
+
+  .milestones { display: grid; grid-template-columns: repeat(4, 1fr); }
+
+  .milestone { display: flex; flex-direction: column; align-items: center; position: relative; }
+  .milestone:not(:last-child)::after {
+    content: ''; position: absolute;
+    top: 10px; left: 50%; width: 100%; height: 1px;
+    background: var(--border); z-index: 0;
+  }
+
+  .ms-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    z-index: 1; display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+  }
+
+  .ms-dot.done   { background: var(--blue-mid); }
+  .ms-dot.active { background: var(--bg3); border: 2px solid var(--blue); }
+  .ms-dot.pending { background: var(--bg3); border: 1px solid var(--border); }
+  .ms-dot svg { width: 10px; height: 10px; fill: white; }
+
+  .ms-label { font-size: 10px; color: var(--text3); margin-top: 6px; text-align: center; font-family: var(--mono); }
+  .ms-label.done   { color: var(--blue-mid); }
+  .ms-label.active { color: var(--text); }
+
+  /* INFO CARDS */
+  .info-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .info-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.1rem 1.25rem;
+  }
+
+  .info-title {
+    font-size: 10px; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    font-family: var(--mono); margin-bottom: 10px;
+  }
+
+  .info-item {
+    display: flex; justify-content: space-between;
+    font-size: 12px; padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .info-item:last-child { border-bottom: none; }
+  .info-key { color: var(--text3); font-family: var(--mono); }
+  .info-val { font-weight: 500; color: var(--text); font-family: var(--mono); }
+
+  /* FOOTER */
+  .dash-footer {
+    text-align: center;
+    font-size: 11px; color: var(--text3);
+    font-family: var(--mono);
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 520px) {
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .info-row { grid-template-columns: 1fr; }
+    .cs-grid { grid-template-columns: 1fr; }
+    .top-nav { padding: 0 1rem; }
+    .dash-content { padding: 1rem 1rem 2rem; }
+    .city-code { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="loginScreen" class="screen active">
+  <div class="login-wrap">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+      </div>
+      <div class="brand-text">
+        <div class="name">FlightTrack</div>
+        <div class="sub">Secure Passenger Portal</div>
+      </div>
+    </div>
+
+    <div id="loginNetBanner" class="net-banner online">
+      <div class="net-dot"></div>
+      <span id="loginNetText">Connected — live flight data available</span>
+    </div>
+
+    <div class="login-card">
+      <h2>Track your flight</h2>
+      <p>Enter your ticket number to access real-time flight status and current position. Only valid ticket holders can access this portal.</p>
+
+      <div class="field-label">Ticket number</div>
+      <input class="ticket-input" id="ticketInput" type="text" maxlength="10" placeholder="e.g. AI2047XB" autocomplete="off" spellcheck="false" />
+      <div class="error-msg" id="errorMsg">Invalid ticket number. Access denied.</div>
+      <button class="track-btn" onclick="verifyTicket()">Track My Flight</button>
+
+      <div class="locked-notice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Access restricted to ticket holders only
+      </div>
+
+      <div class="demo-tickets">
+        <div class="demo-label">Demo tickets — click to try</div>
+        <div class="demo-grid">
+          <div class="demo-chip" onclick="fillTicket('AI2047XB')">
+            <div class="dc-code">AI2047XB</div>
+            <div class="dc-route">Mumbai → Delhi · En Route</div>
+          </div>
+          <div class="demo-chip" onclick="fillTicket('UK9301YZ')">
+            <div class="dc-code">UK9301YZ</div>
+            <div class="dc-route">Delhi → Bengaluru · Climbing</div>
+          </div>
+          <div class="demo-chip" onclick="fillTicket('SG4482QR')">
+            <div class="dc-code">SG4482QR</div>
+            <div class="dc-route">Bengaluru → Kolkata · Delayed</div>
+          </div>
+          <div class="demo-chip" onclick="fillTicket('IN7723MN')">
+            <div class="dc-code">IN7723MN</div>
+            <div class="dc-route">Hyderabad → Mumbai · Landed</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ LOADING ══════════════ -->
+<div id="loadingScreen" class="screen">
+  <div class="spinner"></div>
+  <div id="loadingText">Verifying ticket &amp; fetching flight data...</div>
+</div>
+
+<!-- ══════════════ DASHBOARD ══════════════ -->
+<div id="dashboardScreen" class="screen">
+
+  <nav class="top-nav">
+    <div class="nav-brand">
+      <div class="brand-icon" style="width:34px;height:34px;">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:var(--blue);"><path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+      </div>
+      <div class="name" style="font-size:15px;font-weight:700;">FlightTrack</div>
+    </div>
+    <div class="nav-right">
+      <div class="nav-net online" id="navNet">
+        <div class="dot"></div>
+        <span id="navNetText">Live</span>
+      </div>
+      <span class="ticket-badge" id="ticketBadge">AI2047XB</span>
+      <button class="logout-btn" onclick="logout()">Sign out</button>
+    </div>
+  </nav>
+
+  <div class="dash-content">
+
+    <div class="offline-alert" id="offlineAlert">
+      <svg viewBox="0 0 24 24"><path d="M1 1l22 22M16.72 11.06A10.94 10.94 0 0 1 19 12.55M5 12.55a10.94 10.94 0 0 1 5.17-2.39M10.71 5.05A16 16 0 0 1 22.56 9M1.42 9a15.91 15.91 0 0 1 4.7-2.88M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+      No network — showing cached data. All flight info available offline inside the plane.
+    </div>
+
+    <div class="refresh-row">
+      <div class="last-updated" id="lastUpdated">Last synced: just now</div>
+      <button class="refresh-btn" id="refreshBtn" onclick="refreshData()">↻ Refresh</button>
+    </div>
+
+    <!-- FLIGHT STRIP -->
+    <div class="flight-strip">
+      <div class="strip-top">
+        <div class="flight-number" id="flightNum">AI 2047</div>
+        <div class="status-pill on-time" id="statusPill">On Time</div>
+      </div>
+      <div class="route-row">
+        <div class="city-block">
+          <div class="city-code" id="fromCode">BOM</div>
+          <div class="city-name" id="fromCity">Mumbai</div>
+          <div class="city-time" id="depTime">09:15</div>
+        </div>
+        <div class="route-center">
+          <div class="route-line-wrap">
+            <div class="route-line-fill" id="routeFill" style="width:62%"></div>
+            <div class="route-plane" id="routePlane" style="left:58%">
+              <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+            </div>
+          </div>
+          <div class="route-dur" id="routeDur">2h 35m</div>
+        </div>
+        <div class="city-block right">
+          <div class="city-code" id="toCode">DEL</div>
+          <div class="city-name" id="toCity">New Delhi</div>
+          <div class="city-time" id="arrTime">11:50</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- METRICS -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="m-label">Altitude</div>
+        <div class="m-val" id="altitude">35,000</div>
+        <div class="m-sub">feet</div>
+      </div>
+      <div class="metric-card">
+        <div class="m-label">Speed</div>
+        <div class="m-val" id="speed">842</div>
+        <div class="m-sub">km/h</div>
+      </div>
+      <div class="metric-card">
+        <div class="m-label">ETA</div>
+        <div class="m-val" id="eta">11:50</div>
+        <div class="m-sub" id="etaSub">on schedule</div>
+      </div>
+    </div>
+
+    <!-- CURRENT STATUS -->
+    <div class="current-status-card">
+      <div class="section-label">Current status</div>
+      <div class="cs-main">
+        <div class="cs-icon" id="csIcon">
+          <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5A1.5 1.5 0 0 0 11.5 2 1.5 1.5 0 0 0 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+        </div>
+        <div>
+          <div class="cs-headline" id="csHeadline">Cruising at altitude</div>
+          <div class="cs-desc" id="csDesc">Your flight is in the air and proceeding normally over central India</div>
+        </div>
+      </div>
+      <div class="cs-grid">
+        <div class="cs-detail">
+          <div class="cs-d-label">Current position</div>
+          <div class="cs-d-val" id="csPosition">Over Nagpur</div>
+        </div>
+        <div class="cs-detail">
+          <div class="cs-d-label">Distance remaining</div>
+          <div class="cs-d-val" id="csDistance">520 km</div>
+        </div>
+        <div class="cs-detail">
+          <div class="cs-d-label">Weather ahead</div>
+          <div class="cs-d-val" id="csWeather">Clear skies</div>
+        </div>
+        <div class="cs-detail">
+          <div class="cs-d-label">Cabin temp</div>
+          <div class="cs-d-val" id="csCabin">22°C</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROGRESS -->
+    <div class="progress-card">
+      <div class="section-label">Flight progress</div>
+      <div class="prog-bar-bg">
+        <div class="prog-bar-fill" id="progFill" style="width:62%"></div>
+      </div>
+      <div class="prog-pct" id="progText">62% completed · ~58 min remaining</div>
+      <div class="milestones">
+        <div class="milestone">
+          <div class="ms-dot done" id="ms0"><svg viewBox="0 0 10 10"><polyline points="2,5 4,7 8,3" stroke="white" stroke-width="1.5" fill="none"/></svg></div>
+          <div class="ms-label done" id="msl0">Boarded</div>
+        </div>
+        <div class="milestone">
+          <div class="ms-dot done" id="ms1"><svg viewBox="0 0 10 10"><polyline points="2,5 4,7 8,3" stroke="white" stroke-width="1.5" fill="none"/></svg></div>
+          <div class="ms-label done" id="msl1">Departed</div>
+        </div>
+        <div class="milestone">
+          <div class="ms-dot active" id="ms2"></div>
+          <div class="ms-label active" id="msl2">En Route</div>
+        </div>
+        <div class="milestone">
+          <div class="ms-dot pending" id="ms3"></div>
+          <div class="ms-label" id="msl3">Arrived</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INFO CARDS -->
+    <div class="info-row">
+      <div class="info-card">
+        <div class="info-title">Passenger details</div>
+        <div class="info-item"><span class="info-key">Name</span><span class="info-val" id="paxName">Rahul Sharma</span></div>
+        <div class="info-item"><span class="info-key">Seat</span><span class="info-val" id="paxSeat">14A</span></div>
+        <div class="info-item"><span class="info-key">Class</span><span class="info-val" id="paxClass">Economy</span></div>
+        <div class="info-item"><span class="info-key">Baggage</span><span class="info-val" id="paxBaggage">15 kg</span></div>
+      </div>
+      <div class="info-card">
+        <div class="info-title">Gate &amp; terminal</div>
+        <div class="info-item"><span class="info-key">Terminal</span><span class="info-val" id="terminal">T2</span></div>
+        <div class="info-item"><span class="info-key">Gate</span><span class="info-val" id="gate">G14</span></div>
+        <div class="info-item"><span class="info-key">Aircraft</span><span class="info-val" id="aircraft">Airbus A320</span></div>
+        <div class="info-item"><span class="info-key">Airline</span><span class="info-val" id="airline">Air India</span></div>
+      </div>
+    </div>
+
+    <div class="dash-footer">
+      FlightTrack &mdash; Secure Passenger Portal &mdash; Data cached for offline use
+    </div>
+  </div>
+</div>
+
+<script>
+const TICKETS = {
+  'AI2047XB': {
+    flight:'AI 2047', passenger:'Rahul Sharma', seat:'14A', travelClass:'Economy', baggage:'15 kg',
+    from:'BOM', to:'DEL', fromCity:'Mumbai', toCity:'New Delhi', dep:'09:15', arr:'11:50', dur:'2h 35m',
+    terminal:'T2', gate:'G14', aircraft:'Airbus A320', airline:'Air India',
+    status:'on-time', progress:62, remaining:'~58 min remaining',
+    altitude:'35,000', speed:'842', eta:'11:50', etaSub:'on schedule',
+    csHeadline:'Cruising at altitude',
+    csDesc:'Your flight is in the air and proceeding normally over central India',
+    csPosition:'Over Nagpur', csDistance:'520 km', csWeather:'Clear skies', csCabin:'22°C'
+  },
+  'UK9301YZ': {
+    flight:'UK 9301', passenger:'Priya Mehta', seat:'22C', travelClass:'Business', baggage:'25 kg',
+    from:'DEL', to:'BLR', fromCity:'New Delhi', toCity:'Bengaluru', dep:'14:30', arr:'17:10', dur:'2h 40m',
+    terminal:'T3', gate:'B22', aircraft:'Boeing 737', airline:'IndiGo',
+    status:'on-time', progress:30, remaining:'~1h 52 min remaining',
+    altitude:'28,000', speed:'810', eta:'17:10', etaSub:'on schedule',
+    csHeadline:'Climbing to cruising altitude',
+    csDesc:'Your flight departed Delhi and is currently climbing over Rajasthan',
+    csPosition:'Over Jaipur', csDistance:'1,420 km', csWeather:'Partly cloudy', csCabin:'23°C'
+  },
+  'SG4482QR': {
+    flight:'SG 4482', passenger:'Amit Desai', seat:'8F', travelClass:'Economy', baggage:'20 kg',
+    from:'BLR', to:'CCU', fromCity:'Bengaluru', toCity:'Kolkata', dep:'07:00', arr:'09:45', dur:'2h 45m',
+    terminal:'T1', gate:'A5', aircraft:'ATR 72', airline:'SpiceJet',
+    status:'delayed', progress:0, remaining:'Delayed — 35 min behind schedule',
+    altitude:'—', speed:'—', eta:'10:20', etaSub:'35 min delay',
+    csHeadline:'Departure delayed',
+    csDesc:'Your flight is currently delayed at Bengaluru airport due to late incoming aircraft',
+    csPosition:'Bengaluru Airport', csDistance:'1,870 km', csWeather:'Thunderstorms en route', csCabin:'—'
+  },
+  'IN7723MN': {
+    flight:'IN 7723', passenger:'Sneha Joshi', seat:'5A', travelClass:'Economy', baggage:'15 kg',
+    from:'HYD', to:'BOM', fromCity:'Hyderabad', toCity:'Mumbai', dep:'11:20', arr:'12:55', dur:'1h 35m',
+    terminal:'T1', gate:'D9', aircraft:'Airbus A321', airline:'IndiGo',
+    status:'landed', progress:100, remaining:'Arrived — flight complete',
+    altitude:'Ground', speed:'0', eta:'12:50', etaSub:'landed early',
+    csHeadline:'Flight has landed',
+    csDesc:'Your flight arrived at Mumbai Chhatrapati Shivaji Maharaj International Airport',
+    csPosition:'Mumbai Airport', csDistance:'0 km', csWeather:'Clear', csCabin:'25°C'
+  }
+};
+
+let isOnline = navigator.onLine;
+let cachedTicket = null;
+let cachedData = null;
+let lastSyncTime = null;
+let simInterval = null;
+let clockInterval = null;
+
+function fillTicket(code) {
+  document.getElementById('ticketInput').value = code;
+  document.getElementById('ticketInput').focus();
+}
+
+function verifyTicket() {
+  const val = document.getElementById('ticketInput').value.trim().toUpperCase();
+  const errEl = document.getElementById('errorMsg');
+  if (!val) { errEl.style.display='block'; errEl.textContent='Please enter your ticket number.'; return; }
+  if (!TICKETS[val]) { errEl.style.display='block'; errEl.textContent='Invalid ticket number. Access denied.'; return; }
+  errEl.style.display = 'none';
+  const loadMsg = document.getElementById('loadingText');
+  loadMsg.textContent = isOnline
+    ? 'Verifying ticket & fetching live flight data...'
+    : 'Loading cached flight data (offline mode)...';
+  showScreen('loadingScreen');
+  setTimeout(() => loadDashboard(val), 1700);
+}
+
+function loadDashboard(ticket) {
+  cachedTicket = ticket;
+  cachedData = Object.assign({}, TICKETS[ticket]);
+  lastSyncTime = new Date();
+  renderAll();
+  showScreen('dashboardScreen');
+  startSimulator();
+  startClock();
+}
+
+function renderAll() {
+  const d = cachedData;
+  const t = cachedTicket;
+
+  document.getElementById('ticketBadge').textContent = t;
+  document.getElementById('flightNum').textContent = d.flight;
+  document.getElementById('fromCode').textContent = d.from;
+  document.getElementById('fromCity').textContent = d.fromCity;
+  document.getElementById('depTime').textContent = d.dep;
+  document.getElementById('toCode').textContent = d.to;
+  document.getElementById('toCity').textContent = d.toCity;
+  document.getElementById('arrTime').textContent = d.arr;
+  document.getElementById('routeDur').textContent = d.dur;
+  document.getElementById('altitude').textContent = d.altitude;
+  document.getElementById('speed').textContent = d.speed;
+  document.getElementById('eta').textContent = d.eta;
+  document.getElementById('etaSub').textContent = d.etaSub;
+  document.getElementById('csHeadline').textContent = d.csHeadline;
+  document.getElementById('csDesc').textContent = d.csDesc;
+  document.getElementById('csPosition').textContent = d.csPosition;
+  document.getElementById('csDistance').textContent = d.csDistance;
+  document.getElementById('csWeather').textContent = d.csWeather;
+  document.getElementById('csCabin').textContent = d.csCabin;
+  document.getElementById('paxName').textContent = d.passenger;
+  document.getElementById('paxSeat').textContent = d.seat;
+  document.getElementById('paxClass').textContent = d.travelClass;
+  document.getElementById('paxBaggage').textContent = d.baggage;
+  document.getElementById('terminal').textContent = d.terminal;
+  document.getElementById('gate').textContent = d.gate;
+  document.getElementById('aircraft').textContent = d.aircraft;
+  document.getElementById('airline').textContent = d.airline;
+
+  const pill = document.getElementById('statusPill');
+  if (d.status === 'delayed') { pill.textContent = 'Delayed'; pill.className = 'status-pill delayed'; }
+  else if (d.status === 'landed') { pill.textContent = 'Landed'; pill.className = 'status-pill landed'; }
+  else { pill.textContent = 'On Time'; pill.className = 'status-pill on-time'; }
+
+  const pct = Math.min(100, Math.max(0, d.progress));
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('routeFill').style.width = pct + '%';
+  document.getElementById('routePlane').style.left = Math.min(88, pct) + '%';
+  document.getElementById('progText').textContent = Math.round(pct) + '% completed · ' + d.remaining;
+
+  renderMilestones(pct);
+  updateNetUI();
+  updateLastUpdated();
+}
+
+function renderMilestones(pct) {
+  const states = pct === 0
+    ? ['done','active','pending','pending']
+    : pct < 100
+      ? ['done','done','active','pending']
+      : ['done','done','done','done'];
+  const labels = ['Boarded','Departed','En Route','Arrived'];
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById('ms'+i);
+    const lbl = document.getElementById('msl'+i);
+    dot.className = 'ms-dot ' + states[i];
+    lbl.className = 'ms-label ' + states[i];
+    lbl.textContent = labels[i];
+    dot.innerHTML = states[i] === 'done'
+      ? '<svg viewBox="0 0 10 10"><polyline points="2,5 4,7 8,3" stroke="white" stroke-width="1.5" fill="none"/></svg>'
+      : '';
+  }
+}
+
+function updateNetUI() {
+  const loginBanner = document.getElementById('loginNetBanner');
+  const loginText   = document.getElementById('loginNetText');
+  const navNet      = document.getElementById('navNet');
+  const navNetText  = document.getElementById('navNetText');
+  const offlineAlert = document.getElementById('offlineAlert');
+  const refreshBtn  = document.getElementById('refreshBtn');
+
+  if (loginBanner) {
+    loginBanner.className = 'net-banner ' + (isOnline ? 'online' : 'offline');
+    loginText.textContent = isOnline ? 'Connected — live flight data available' : 'No network — offline mode active';
+  }
+
+  if (navNet) {
+    navNet.className = 'nav-net ' + (isOnline ? 'online' : 'offline');
+    navNetText.textContent = isOnline ? 'Live' : 'Offline';
+  }
+
+  if (offlineAlert) offlineAlert.style.display = isOnline ? 'none' : 'flex';
+  if (refreshBtn)   refreshBtn.disabled = !isOnline;
+}
+
+function updateLastUpdated() {
+  if (!lastSyncTime) return;
+  const s = Math.round((Date.now() - lastSyncTime.getTime()) / 1000);
+  const txt = s < 10 ? 'just now' : s < 60 ? s+'s ago' : Math.round(s/60)+' min ago';
+  const el = document.getElementById('lastUpdated');
+  if (el) el.textContent = 'Last synced: ' + txt + (isOnline ? '' : ' (offline)');
+}
+
+function refreshData() {
+  if (!isOnline || !cachedTicket) return;
+  const btn = document.getElementById('refreshBtn');
+  btn.textContent = '↻ Syncing...';
+  btn.disabled = true;
+  setTimeout(() => {
+    lastSyncTime = new Date();
+    updateLastUpdated();
+    btn.textContent = '↻ Refresh';
+    btn.disabled = false;
+  }, 1200);
+}
+
+function startSimulator() {
+  if (simInterval) clearInterval(simInterval);
+  simInterval = setInterval(() => {
+    if (!cachedData) return;
+    if (cachedData.progress > 0 && cachedData.progress < 100) {
+      cachedData.progress = Math.min(100, cachedData.progress + 0.03);
+      const pct = cachedData.progress;
+      document.getElementById('progFill').style.width = pct + '%';
+      document.getElementById('routeFill').style.width = pct + '%';
+      document.getElementById('routePlane').style.left = Math.min(88, pct) + '%';
+      document.getElementById('progText').textContent = Math.round(pct) + '% completed · ' + cachedData.remaining;
+    }
+  }, 4000);
+}
+
+function startClock() {
+  if (clockInterval) clearInterval(clockInterval);
+  clockInterval = setInterval(updateLastUpdated, 10000);
+}
+
+function logout() {
+  if (simInterval)  clearInterval(simInterval);
+  if (clockInterval) clearInterval(clockInterval);
+  cachedTicket = null; cachedData = null; lastSyncTime = null;
+  document.getElementById('ticketInput').value = '';
+  document.getElementById('errorMsg').style.display = 'none';
+  showScreen('loginScreen');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+document.getElementById('ticketInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') verifyTicket();
+});
+
+window.addEventListener('online',  () => { isOnline = true;  updateNetUI(); });
+window.addEventListener('offline', () => { isOnline = false; updateNetUI(); });
+
+updateNetUI();
+</script>
+</body>
+</html>
